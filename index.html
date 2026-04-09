@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Horarios</title>
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0; }
+header { background:#2c3e50; color:white; padding:15px; text-align:center; }
+.container { padding:20px; }
+.card { background:white; padding:15px; margin-bottom:20px; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1);} 
+input, select, button { padding:8px; margin:5px 0; width:100%; }
+button { background:#3498db; color:white; border:none; cursor:pointer; }
+button:hover { background:#2980b9; }
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+th { background:#34495e; color:white; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>Generador de Horarios Académicos</h1>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>Registrar Docente</h3>
+<input type="text" id="docenteNombre" placeholder="Nombre del docente">
+<input type="text" id="docenteEspecialidad" placeholder="Especialidad (Programación, Contabilidad...)">
+<button onclick="agregarDocente()">Agregar Docente</button>
+<ul id="listaDocentes"></ul>
+</div>
+
+<div class="card">
+<h3>Registrar Aula</h3>
+<input type="text" id="aulaNombre" placeholder="Nombre del aula">
+<select id="docenteAula"></select>
+<button onclick="agregarAula()">Asignar Aula</button>
+<ul id="listaAulas"></ul>
+</div>
+
+<div class="card">
+<h3>Periodo Académico</h3>
+<select id="periodo">
+<option>Cuatrimestre</option>
+<option>Trimestre</option>
+<option>Semestre</option>
+</select>
+
+<h4>Turno</h4>
+<select id="turno">
+<option>Diario</option>
+<option>Sabatino</option>
+<option>Dominical</option>
+</select>
+
+<h4>Horario</h4>
+<input type="time" id="entrada">
+<input type="time" id="salida">
+<input type="time" id="almuerzoInicio" placeholder="Inicio almuerzo">
+<input type="time" id="almuerzoFin" placeholder="Fin almuerzo">
+<button onclick="generarBloques()">Generar Bloques</button>
+
+<table id="tablaHorario">
+<thead>
+<tr><th>Bloque</th><th>Hora Inicio</th><th>Hora Fin</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+let docentes = [];
+let aulas = [];
+
+function agregarDocente(){
+let nombre = document.getElementById('docenteNombre').value;
+let esp = document.getElementById('docenteEspecialidad').value;
+
+if(nombre && esp){
+docentes.push({nombre, esp});
+actualizarDocentes();
+document.getElementById('docenteNombre').value='';
+document.getElementById('docenteEspecialidad').value='';
+}
+}
+
+function actualizarDocentes(){
+let lista = document.getElementById('listaDocentes');
+let select = document.getElementById('docenteAula');
+lista.innerHTML='';
+select.innerHTML='';
+
+docentes.forEach((d,i)=>{
+lista.innerHTML += `<li>${d.nombre} - ${d.esp}</li>`;
+select.innerHTML += `<option value="${i}">${d.nombre}</option>`;
+});
+}
+
+function agregarAula(){
+let nombre = document.getElementById('aulaNombre').value;
+let docenteIndex = document.getElementById('docenteAula').value;
+
+if(nombre){
+aulas.push({nombre, docente: docentes[docenteIndex].nombre});
+mostrarAulas();
+document.getElementById('aulaNombre').value='';
+}
+}
+
+function mostrarAulas(){
+let lista = document.getElementById('listaAulas');
+lista.innerHTML='';
+
+aulas.forEach(a=>{
+lista.innerHTML += `<li>${a.nombre} - Docente: ${a.docente}</li>`;
+});
+}
+
+function generarBloques(){
+let entrada = document.getElementById('entrada').value;
+let salida = document.getElementById('salida').value;
+let almuerzoInicio = document.getElementById('almuerzoInicio').value;
+let almuerzoFin = document.getElementById('almuerzoFin').value;
+
+let tbody = document.querySelector('#tablaHorario tbody');
+tbody.innerHTML='';
+
+if(!entrada || !salida) return;
+
+let inicio = new Date(`1970-01-01T${entrada}`);
+let fin = new Date(`1970-01-01T${salida}`);
+let bloque = 1;
+
+while(inicio < fin){
+let siguiente = new Date(inicio.getTime() + 60*60000);
+
+if(almuerzoInicio && almuerzoFin){
+let almIni = new Date(`1970-01-01T${almuerzoInicio}`);
+let almFin = new Date(`1970-01-01T${almuerzoFin}`);
+
+if(inicio >= almIni && inicio < almFin){
+inicio = almFin;
+continue;
+}
+}
+
+tbody.innerHTML += `<tr><td>${bloque}</td><td>${inicio.toTimeString().slice(0,5)}</td><td>${siguiente.toTimeString().slice(0,5)}</td></tr>`;
+
+inicio = siguiente;
+bloque++;
+}
+}
+</script>
+
+</body>
+</html>
